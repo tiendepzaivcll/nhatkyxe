@@ -137,6 +137,16 @@ async function fetchRawFuelHtml() {
     return typeof res.data === 'string' ? res.data : String(res.data || '');
   }
 
+  // GitHub Pages (bản iPhone): đọc thẳng fuel-prices.json do GitHub Actions cập nhật mỗi 3 giờ
+  const isStaticHost = typeof location !== 'undefined' && /github\.io$/i.test(location.hostname || '');
+  if (isStaticHost) {
+    const jsonRes = await fetch('./fuel-prices.json?t=' + Date.now());
+    if (!jsonRes.ok) throw new Error('HTTP ' + jsonRes.status);
+    const json = await jsonRes.json();
+    if (json && json.items && json.items.length) return json;
+    throw new Error('Dữ liệu giá xăng trống.');
+  }
+
   // Web/iOS PWA: try local/edge proxy (/api/fuel-prices) first
   try {
     const proxyRes = await fetch('./api/fuel-prices');
