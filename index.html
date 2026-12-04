@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Nhật Ký Xe – Theo dõi xăng, chi phí & bảo dưỡng</title>
+  <meta name="author" content="Vibe code by Nguyễn Mạnh Tiến">
+  
+  <!-- PWA & Mobile Meta -->
+  <meta name="theme-color" content="#080c14">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Nhật Ký Xe">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='25' fill='%23080c14'/><circle cx='50' cy='50' r='35' fill='none' stroke='%2300f0ff' stroke-width='8'/><path d='M50 22 L50 50 L70 50' stroke='%23ff9900' stroke-width='6' stroke-linecap='round'/></svg>">
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700;800&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+
+  <!-- Chart.js for Cockpit Telemetry Visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css?v=17">
+</head>
+<body data-vehicle-type="bike">
+
+  <div id="app-container">
+
+    <!-- COCKPIT HEADER -->
+    <header class="cockpit-header">
+      <div class="brand-section">
+        <div class="status-dot"></div>
+        <div class="brand-title">NHẬT KÝ <span>XE</span></div>
+      </div>
+
+      <div class="header-actions">
+        <!-- Toggle Light / Dark Mode -->
+        <button class="btn-icon" id="btn-theme-toggle" onclick="toggleTheme()" title="Đổi giao diện Sáng / Tối">
+          <span id="theme-toggle-icon" style="font-size: 1rem; line-height: 1;">☀️</span>
+        </button>
+
+        <!-- Toggle Wide Mode for PC / Laptop -->
+        <button class="btn-icon" onclick="toggleDesktopExpand()" title="Chuyển chế độ xem rộng / hẹp">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+            <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+          </svg>
+        </button>
+
+        <!-- Google Sheet Quick Sync -->
+        <button class="btn-icon" id="btn-header-gsheet" onclick="headerGsheetAction()" title="Đồng bộ Google Sheet">
+          <span id="header-gsheet-icon" style="font-size: 0.95rem; line-height: 1;">☁️</span>
+        </button>
+
+        <!-- Settings Button -->
+        <button class="btn-icon" onclick="openSettingsModal()" title="Cài đặt & Sao lưu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- VEHICLE SELECTOR QUICK BAR -->
+    <div class="vehicle-selector-bar">
+      <div class="current-vehicle-card" id="current-vehicle-display" onclick="openModal('modal-vehicle-switcher')">
+        <!-- Rendered via JS -->
+      </div>
+      <button class="btn-add-vehicle-quick" onclick="openAddVehicleModal()">
+        <span>+</span> Thêm xe
+      </button>
+    </div>
+
+    <!-- MAIN BODY TABS -->
+    <main>
+
+      <!-- TAB 1: TỔNG QUAN (OVERVIEW) -->
+      <section id="tab-overview" class="tab-content active">
+        <div class="ov-left">
+        <!-- 3 Digital Cockpit KPI Cards -->
+        <div class="kpi-grid">
+          <!-- Card 1: Fuel Consumption -->
+          <div class="kpi-card highlight">
+            <div class="kpi-header">
+              <span class="kpi-label">Tiêu hao TB</span>
+              <button class="kpi-unit-toggle" id="kpi-unit-toggle" onclick="toggleUnitPreference()" title="Đổi đơn vị">
+                ⇄ L/100km
+              </button>
+            </div>
+            <div class="kpi-value" id="kpi-consumption-value">--</div>
+            <div class="kpi-sub" id="kpi-consumption-unit">km/L</div>
+          </div>
+
+          <!-- Card 2: Current/Selected Month Expense -->
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <select id="overview-month-select" class="kpi-month-dropdown" onchange="changeOverviewMonth(this.value)" title="Chọn tháng muốn xem">
+                <!-- Populated dynamically via JS -->
+              </select>
+            </div>
+            <div class="kpi-value" id="kpi-expense-month">0 ₫</div>
+            <div class="kpi-sub" id="kpi-expense-sub">⛽ 0k | 🛠️ 0k</div>
+          </div>
+
+          <!-- Card 3: Current ODO (Click to Quick Update) -->
+          <div class="kpi-card" style="cursor: pointer;" onclick="openQuickUpdateOdoModal()" title="Bấm vào để cập nhật nhanh số ODO mới">
+            <div class="kpi-header">
+              <span class="kpi-label">ODO Hiện tại</span>
+              <span style="font-size: 0.65rem; color: var(--accent-color); font-weight: 600;">✏️ Sửa</span>
+            </div>
+            <div class="kpi-value" id="kpi-odo">0</div>
+            <div class="kpi-sub" id="kpi-odo-sub">+0 km</div>
+          </div>
+        </div>
+
+        <!-- Alert Notification Banner (Dynamic) -->
+        <div id="alert-banner-container" style="display: none;"></div>
+
+        <!-- Live Petrolimex Fuel Prices -->
+        <div id="fuel-price-widget" class="fuel-price-card"></div>
+        </div><!-- /.ov-left -->
+
+        <div class="ov-right">
+
+        <!-- Section: Search & History Toolbar -->
+        <div style="margin-top: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <div class="section-title">Lịch sử giao dịch</div>
+            <button class="btn-secondary" style="margin: 0; padding: 4px 10px; font-size: 0.72rem; display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; color: #10b981; border-color: rgba(16, 185, 129, 0.4);" onclick="exportExcelReport()" title="Xuất toàn bộ giao dịch ra file Excel CSV">
+              📊 Xuất Excel
+            </button>
+          </div>
+
+          <!-- Search Bar -->
+          <div style="position: relative; margin-bottom: 10px;">
+            <input type="text" id="log-search-input" class="search-bar-input" placeholder="🔍 Tìm kiếm phụ tùng, hóa đơn, ghi chú..." oninput="handleLogSearch()">
+            <span id="log-search-clear" onclick="clearLogSearch()" style="position: absolute; right: 10px; top: 9px; cursor: pointer; color: var(--text-muted); display: none; font-size: 0.85rem; font-weight: bold;">✕</span>
+          </div>
+
+          <!-- Category Filter Chips -->
+          <div class="filter-chips" style="overflow-x: auto; padding-bottom: 4px; display: flex; gap: 6px; flex-wrap: nowrap;">
+            <button class="chip active" id="chip-cat-all" onclick="setLogCategoryFilter('all')">Tất cả</button>
+            <button class="chip" id="chip-cat-fuel" onclick="setLogCategoryFilter('fuel')">⛽ Xăng</button>
+            <button class="chip" id="chip-cat-repair" onclick="setLogCategoryFilter('repair')">🔧 Sửa xe</button>
+            <button class="chip" id="chip-cat-wash" onclick="setLogCategoryFilter('wash')">🧽 Rửa xe</button>
+            <button class="chip" id="chip-cat-parking" onclick="setLogCategoryFilter('parking')">🅿️ Gửi xe</button>
+            <button class="chip" id="chip-cat-toll" onclick="setLogCategoryFilter('toll')">🛣️ Cầu đường</button>
+            <button class="chip" id="chip-cat-paper" onclick="setLogCategoryFilter('paper')">📑 Giấy tờ</button>
+          </div>
+
+          <!-- Filter Summary Indicator -->
+          <div id="filter-summary-bar" style="display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: var(--text-muted); margin-top: 6px; padding: 0 4px;">
+            <span id="filter-count-text">Hiển thị giao dịch</span>
+            <span id="filter-total-text" style="font-weight: 700; color: var(--accent-color);">0 ₫</span>
+          </div>
+        </div>
+
+        <!-- Recent Logs Feed -->
+        <div class="log-list" id="recent-logs-container">
+          <!-- Rendered via JS -->
+        </div>
+        </div><!-- /.ov-right -->
+      </section>
+
+
+      <!-- TAB 2: THỐNG KÊ (STATISTICS) -->
+      <section id="tab-stats" class="tab-content">
+        <!-- Lifetime KPI Metrics -->
+        <div class="stat-summary-grid">
+          <div class="stat-metric-box">
+            <div class="stat-metric-label">Chi phí trung bình / km</div>
+            <div class="stat-metric-val" id="stat-cost-per-km" style="color: var(--accent-color);">0 ₫ / km</div>
+          </div>
+          <div class="stat-metric-box">
+            <div class="stat-metric-label">Quãng đường theo dõi</div>
+            <div class="stat-metric-val" id="stat-total-dist">0 km</div>
+          </div>
+          <div class="stat-metric-box">
+            <div class="stat-metric-label">Tổng chi phí vận hành</div>
+            <div class="stat-metric-val" id="stat-total-spend">0 ₫</div>
+          </div>
+          <div class="stat-metric-box">
+            <div class="stat-metric-label">Tổng số lít xăng đã đổ</div>
+            <div class="stat-metric-val" id="stat-total-liters">0 L</div>
+          </div>
+        </div>
+
+        <!-- Chart 1: Fuel Efficiency Trend -->
+        <div class="stats-charts">
+        <div class="stat-card">
+          <div class="stat-card-title">
+            <span>📈 Biểu đồ mức tiêu hao qua các lần đổ</span>
+            <span style="font-size: 0.72rem; color: var(--text-muted);">Theo dõi ăn xăng</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="fuelEfficiencyChart"></canvas>
+          </div>
+          <div style="font-size: 0.7rem; color: var(--text-dim); margin-top: 8px; text-align: center;">
+            🔴 Điểm màu đỏ biểu thị lần xe tiêu hao nhiều nhiên liệu hơn bình thường (&gt;15%).
+          </div>
+        </div>
+
+        <!-- Chart 2: Monthly Cost Breakdown -->
+        <div class="stat-card">
+          <div class="stat-card-title">
+            <span>📊 Phân bổ chi phí theo tháng</span>
+            <span style="font-size: 0.72rem; color: var(--text-muted);">Các tháng hoạt động</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="monthlyCostChart"></canvas>
+          </div>
+
+          <!-- Detailed Month Breakdown List -->
+          <div style="margin-top: 16px; border-top: 1px solid var(--border-dim); padding-top: 12px;">
+            <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+              📋 Chi tiết chi phí từng tháng
+            </div>
+            <div id="monthly-breakdown-container" class="monthly-breakdown-list">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </div>
+        </div><!-- /.stats-charts -->
+      </section>
+
+
+      <!-- TAB 3: BẢO DƯỠNG & GIẤY TỜ (MAINTENANCE) -->
+      <section id="tab-maintenance" class="tab-content">
+        <!-- Top action -->
+        <div style="display: flex; justify-content: flex-end; margin-bottom: 8px;">
+          <button class="btn-add-vehicle-quick" onclick="openAddMaintItemModal()">
+            + Thêm hạng mục
+          </button>
+        </div>
+
+        <div class="maint-columns">
+        <div class="maint-col">
+        <!-- Group A: ODO Maintenance -->
+        <div class="maint-group-title">
+          <span>A. BẢO DƯỠNG THEO SỐ KM (ODO)</span>
+          <span style="font-size: 0.7rem; color: var(--text-dim);">Xanh → Vàng (&gt;80%) → Đỏ (≥100%)</span>
+        </div>
+        <div class="maint-cards" id="maint-odo-container">
+          <!-- Rendered via JS -->
+        </div>
+        </div>
+
+        <div class="maint-col">
+        <!-- Group B: Date Reminders -->
+        <div class="maint-group-title maint-group-b">
+          <span>B. NHẮC HẠN THEO NGÀY (GIẤY TỜ & ĐỊNH KỲ)</span>
+          <span style="font-size: 0.7rem; color: var(--text-dim);">Cảnh báo khi &lt; 30 ngày</span>
+        </div>
+        <div class="maint-cards" id="maint-date-container">
+          <!-- Rendered via JS -->
+        </div>
+        </div>
+        </div><!-- /.maint-columns -->
+      </section>
+
+    </main>
+
+    <!-- COCKPIT BOTTOM NAVIGATION -->
+    <nav class="cockpit-nav">
+      <!-- Tab 1: Tổng quan -->
+      <button class="nav-item active" id="nav-overview" onclick="switchTab('overview')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+          <circle cx="12" cy="12" r="5"/>
+        </svg>
+        <span>Tổng quan</span>
+      </button>
+
+      <!-- Center Floating Action Button (+) -->
+      <div class="fab-container">
+        <button class="fab-button" onclick="openAddEntryModal('fuel')" title="Thêm giao dịch mới">
+          +
+        </button>
+      </div>
+
+      <!-- Tab 2: Thống kê -->
+      <button class="nav-item" id="nav-stats" onclick="switchTab('stats')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"/>
+          <line x1="12" y1="20" x2="12" y2="4"/>
+          <line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        <span>Thống kê</span>
+      </button>
+
+      <!-- Tab 3: Bảo dưỡng -->
+      <button class="nav-item" id="nav-maintenance" onclick="switchTab('maintenance')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+        </svg>
+        <span>Bảo dưỡng</span>
+      </button>
+    </nav>
+
+  </div><!-- /#app-container -->
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- 1. QUICK ENTRY MODAL (Đổ xăng / Chi phí khác) -->
+  <div class="modal-overlay" id="modal-add-entry" onclick="if(event.target === this) closeModal('modal-add-entry')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span>⚡ Nhập liệu nhanh</span>
+        </div>
+        <button class="modal-close" onclick="closeModal('modal-add-entry')">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Segmented Mode Switcher -->
+        <div class="segmented-control">
+          <button type="button" class="segmented-btn active" id="btn-entry-fuel" onclick="switchEntryTab('fuel')">
+            ⛽ Đổ xăng
+          </button>
+          <button type="button" class="segmented-btn" id="btn-entry-other" onclick="switchEntryTab('other')">
+            🛠️ Chi phí khác
+          </button>
+        </div>
+
+        <!-- FORM 1: ĐỔ XĂNG -->
+        <form id="form-entry-fuel" onsubmit="saveFuelEntry(event)" style="display: flex; flex-direction: column; gap: 14px;">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">ODO Hiện tại (km)</label>
+              <input type="number" id="fuel-odo" class="form-input digital" required oninput="updateFuelCalcPreview()">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Ngày đổ</label>
+              <input type="date" id="fuel-date" class="form-input" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Tổng tiền (₫)</label>
+              <input type="number" id="fuel-total" class="form-input digital" placeholder="ví dụ: 100000" required oninput="handleFuelTotalChange()">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Đơn giá xăng (₫/L)</label>
+              <input type="number" id="fuel-price" class="form-input digital" placeholder="21050" required oninput="this.dataset.autoFilled='0'; handleFuelTotalChange()">
+            </div>
+          </div>
+
+          <div id="modal-fuel-price-chips" class="fuel-modal-chips"></div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Số lít tính được (L)</label>
+              <input type="number" step="0.01" id="fuel-liters" class="form-input digital" placeholder="0.00" required oninput="handleFuelLitersChange()">
+            </div>
+            <div class="form-group" style="justify-content: flex-end; padding-bottom: 8px;">
+              <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; cursor: pointer; color: #fff;">
+                <input type="checkbox" id="fuel-is-full" checked style="width: 18px; height: 18px; accent-color: var(--accent-color);">
+                Đổ đầy bình
+              </label>
+            </div>
+          </div>
+
+          <!-- Realtime Digital Efficiency Preview -->
+          <div class="calc-preview-box" id="fuel-calc-preview"></div>
+
+          <div class="form-group">
+            <label class="form-label">Ghi chú (Cây xăng, hành trình...)</label>
+            <input type="text" id="fuel-note" class="form-input" placeholder="Ví dụ: Petrolimex Cây số 3">
+          </div>
+
+          <!-- Photo Attachment -->
+          <div class="photo-upload-field">
+            <label class="form-label" style="display: flex; justify-content: space-between; align-items: center; margin: 0;">
+              <span>📷 Ảnh hóa đơn / Biên lai</span>
+              <span style="font-size: 0.68rem; color: var(--text-muted); font-weight: normal;">(Tùy chọn)</span>
+            </label>
+            <div class="photo-picker-row">
+              <label class="btn-secondary photo-picker-btn">
+                📸 Chụp / Chọn ảnh
+                <input type="file" id="fuel-photo-input" accept="image/*" capture="environment" style="display: none;" onchange="handlePhotoUpload(event, 'fuel')">
+              </label>
+              <div id="fuel-photo-preview" class="photo-preview-wrap" style="display: none;">
+                <img id="fuel-photo-img" src="" class="photo-preview-thumb" onclick="openPhotoViewer(this.src, 'Hóa đơn đổ xăng')">
+                <button type="button" class="photo-remove-btn" onclick="removePhoto('fuel')">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary" style="margin-top: 8px;">
+            Lưu lần đổ xăng
+          </button>
+        </form>
+
+        <!-- FORM 2: CHI PHÍ KHÁC -->
+        <form id="form-entry-other" onsubmit="saveOtherEntry(event)" style="display: none; flex-direction: column; gap: 14px;">
+          <div class="form-group">
+            <label class="form-label">Loại chi phí</label>
+            <select id="other-category" class="form-select">
+              <option value="wash">🧽 Rửa xe & Chăm sóc</option>
+              <option value="parking">🅿️ Vé gửi xe / Bãi đỗ</option>
+              <option value="toll">🛣️ Phí ETC / Trạm thu phí</option>
+              <option value="repair">🔧 Sửa chữa & Thay thế phụ tùng</option>
+              <option value="paper">📑 Đăng kiểm & Bảo hiểm</option>
+              <option value="other">💸 Chi phí khác</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Số tiền (₫)</label>
+              <input type="number" id="other-amount" class="form-input digital" placeholder="ví dụ: 50000" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Ngày thực hiện</label>
+              <input type="date" id="other-date" class="form-input" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Số ODO lúc chi tiêu (Tùy chọn)</label>
+            <input type="number" id="other-odo" class="form-input digital" placeholder="Số km ODO">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Ghi chú chi tiết</label>
+            <input type="text" id="other-note" class="form-input" placeholder="Ví dụ: Rửa xe bọt tuyết, nạp thẻ VETC...">
+          </div>
+
+          <!-- Photo Attachment -->
+          <div class="photo-upload-field">
+            <label class="form-label" style="display: flex; justify-content: space-between; align-items: center; margin: 0;">
+              <span>📷 Ảnh hóa đơn / Phiếu chi</span>
+              <span style="font-size: 0.68rem; color: var(--text-muted); font-weight: normal;">(Tùy chọn)</span>
+            </label>
+            <div class="photo-picker-row">
+              <label class="btn-secondary photo-picker-btn">
+                📸 Chụp / Chọn ảnh
+                <input type="file" id="other-photo-input" accept="image/*" capture="environment" style="display: none;" onchange="handlePhotoUpload(event, 'other')">
+              </label>
+              <div id="other-photo-preview" class="photo-preview-wrap" style="display: none;">
+                <img id="other-photo-img" src="" class="photo-preview-thumb" onclick="openPhotoViewer(this.src, 'Hóa đơn chi phí')">
+                <button type="button" class="photo-remove-btn" onclick="removePhoto('other')">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary" style="margin-top: 8px;">
+            Lưu chi phí
+          </button>
+        </form>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. VEHICLE SWITCHER MODAL -->
+  <div class="modal-overlay" id="modal-vehicle-switcher" onclick="if(event.target === this) closeModal('modal-vehicle-switcher')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span>🚗 Chọn phương tiện trong Garage</span>
+        </div>
+        <button class="modal-close" onclick="closeModal('modal-vehicle-switcher')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="vehicle-switcher-list"></div>
+        <button class="btn-primary" onclick="closeModal('modal-vehicle-switcher'); openAddVehicleModal();" style="margin-top: 8px;">
+          + Thêm phương tiện mới
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. ADD VEHICLE MODAL -->
+  <div class="modal-overlay" id="modal-add-vehicle" onclick="if(event.target === this) closeModal('modal-add-vehicle')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span>+ Thêm xe mới vào Garage</span>
+        </div>
+        <button class="modal-close" onclick="closeModal('modal-add-vehicle')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form onsubmit="saveNewVehicle(event)" style="display: flex; flex-direction: column; gap: 14px;">
+          <div class="form-group">
+            <label class="form-label">Loại phương tiện</label>
+            <select id="new-vehicle-type" class="form-select">
+              <option value="bike">🏍️ Xe máy (Nhấn màu Xanh Cyan)</option>
+              <option value="car">🚗 Ô tô (Nhấn màu Cam Hổ Phách)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Tên phương tiện</label>
+            <input type="text" id="new-vehicle-name" class="form-input" placeholder="Ví dụ: Honda SH 150i, Mazda CX-5..." required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Biển số xe</label>
+              <input type="text" id="new-vehicle-plate" class="form-input" placeholder="29A-123.45" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">ODO hiện tại (km)</label>
+              <input type="number" id="new-vehicle-odo" class="form-input digital" placeholder="0" required>
+            </div>
+          </div>
+
+          <div style="font-size: 0.75rem; color: var(--text-muted); background: rgba(255,255,255,0.03); padding: 10px; border-radius: 8px; border: 1px solid var(--border-dim);">
+            ℹ️ Hệ thống sẽ tự động khởi tạo danh sách bảo dưỡng mẫu phù hợp (Xe máy: Nhớt máy, Nhớt láp, Lọc gió; Ô tô: Nhớt máy, Lọc nhớt, Đảo lốp, Đăng kiểm, Bảo hiểm).
+          </div>
+
+          <button type="submit" class="btn-primary" style="margin-top: 6px;">
+            Tạo phương tiện
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. COMPLETE ODO MAINTENANCE MODAL -->
+  <div class="modal-overlay" id="modal-complete-odo" onclick="if(event.target === this) closeModal('modal-complete-odo')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span>✓ Xác nhận đã bảo dưỡng</span>
+        </div>
+        <button class="modal-close" onclick="closeModal('modal-complete-odo')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form onsubmit="saveCompleteOdo(event)" style="display: flex; flex-direction: column; gap: 14px;">
+          <div style="font-weight: 700; color: var(--accent-color); font-size: 1rem;" id="complete-odo-name">
+            Tên hạng mục
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Số ODO lúc hoàn thành (km)</label>
+            <input type="number" id="complete-odo-current" class="form-input digital" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Chi phí bảo dưỡng (₫ - Tùy chọn)</label>
+            <input type="number" id="complete-odo-cost" class="form-input digital" placeholder="Nếu nhập sẽ tự ghi vào lịch sử chi phí">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Ngày thực hiện</label>
+            <input type="date" id="complete-odo-date" class="form-input" required>
+          </div>
+
+          <!-- Photo Attachment -->
+          <div class="photo-upload-field">
+            <label class="form-label" style="display: flex; justify-content: space-between; align-items: center; margin: 0;">
+              <span>📷 Ảnh phiếu bảo dưỡng / Hóa đơn</span>
+              <span style="font-size: 0.68rem; color: var(--text-muted); font-weight: normal;">(Tùy chọn)</span>
+            </label>
+            <div class="photo-picker-row">
+              <label class="btn-secondary photo-picker-btn">
+                📸 Chụp / Chọn ảnh
+                <input type="file" id="complete-odo-photo-input" accept="image/*" capture="environment" style="display: none;" onchange="handlePhotoUpload(event, 'complete-odo')">
+              </label>
+              <div id="complete-odo-photo-preview" class="photo-preview-wrap" style="display: none;">
+                <img id="complete-odo-photo-img" src="" class="photo-preview-thumb" onclick="openPhotoViewer(this.src, 'Phiếu bảo dưỡng')">
+                <button type="button" class="photo-remove-btn" onclick="removePhoto('complete-odo')">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary">
+            Xác nhận & Đặt lại mốc ODO mới
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. ADD CUSTOM MAINTENANCE ITEM MODAL -->
+  <div class="modal-overlay" id="modal-add-maint" onclick="if(event.target === this) closeModal('modal-add-maint')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span>+ Thêm hạng mục nhắc nhở</span>
+        </div>
+        <button class="modal-close" onclick="closeModal('modal-add-maint')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form onsubmit="saveNewMaintItem(event)" style="display: flex; flex-direction: column; gap: 14px;">
+          <div class="form-group">
+            <label class="form-label">Kiểu nhắc nhở</label>
+            <select id="new-maint-type" class="form-select" onchange="toggleMaintTypeFields()">
+              <option value="odo">⚙️ Theo số Km (ODO)</option>
+              <option value="date">📅 Theo ngày (Giấy tờ, Đăng kiểm, Bảo hiểm)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Tên hạng mục</label>
+            <input type="text" id="new-maint-name" class="form-input" placeholder="Ví dụ: Thay nước làm mát, Đăng kiểm..." required>
+          </div>
+
+          <!-- ODO Cycle Field -->
+          <div class="form-group" id="field-maint-odo">
+            <label class="form-label">Chu kỳ bảo dưỡng (Mỗi bao nhiêu km?)</label>
+            <input type="number" id="new-maint-cycle" class="form-input digital" placeholder="5000">
+          </div>
+
+          <!-- Date Due Field -->
+          <div class="form-group" id="field-maint-date" style="display: none;">
+            <label class="form-label">Ngày hết hạn / Cần thực hiện</label>
+            <input type="date" id="new-maint-duedate" class="form-input">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Ghi chú (Tùy chọn)</label>
+            <input type="text" id="new-maint-note" class="form-input" placeholder="Hãng phụ tùng, trạm đăng kiểm...">
+          </div>
+
+          <button type="submit" class="btn-primary">
+            Lưu hạng mục
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5B. EDIT ODO MAINTENANCE ITEM MODAL -->
+  <div class="modal-overlay" id="modal-edit-maint-odo" onclick="if(event.target === this) closeModal('modal-edit-maint-odo')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span>✏️ Chỉnh sửa chu kỳ bảo dưỡng</span>
+        </div>
+        <button class="modal-close" onclick="closeModal('modal-edit-maint-odo')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form onsubmit="saveEditMaintOdo(event)" style="display: flex; flex-direction: column; gap: 14px;">
+          <input type="hidden" id="edit-odo-id">
+          
+          <div class="form-group">
+            <label class="form-label">Tên hạng mục bảo dưỡng</label>
+            <input type="text" id="edit-odo-name" class="form-input" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">
+              <span>Chu kỳ bảo dưỡng (Số Km)</span>
+              <span style="font-size: 0.65rem; color: var(--accent-color);">Thay đổi chu kỳ tại đây</span>
+            </label>
+            <input type="number" id="edit-odo-cycle" class="form-input digital" placeholder="ví dụ: 5000" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Mốc ODO lần làm gần nhất (km)</label>
+            <input type="number" id="edit-odo-last" class="form-input digital" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Ghi chú phụ tùng / nhãn hiệu</label>
+            <input type="text" id="edit-odo-note" class="form-input" placeholder="Loại nhớt, thương hiệu bugi...">
+          </div>
+
+          <div style="display: flex; gap: 10px; margin-top: 6px;">
+            <button type="button" class="btn-danger" style="flex: 1;" onclick="deleteMaintOdoItem()">
+              🗑️ Xóa mục
+            </button>
+            <button type="submit" class="btn-primary" style="flex: 2;">
+              Lưu thay đổi chu kỳ
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5C. EDIT DATE MAINTENANCE ITEM MODAL -->
+  <div class="modal-overlay" id="modal-edit-maint-date" onclick="if(event.target === this) closeModal('modal-edit-maint-date')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span>✏️ Chỉnh sửa nhắc hạn giấy tờ</span>
+        </div>
+        <button class="modal-close" onclick="closeModal('modal-edit-maint-date')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form onsubmit="saveEditMaintDate(event)" style="display: flex; flex-direction: column; gap: 14px;">
+          <input type="hidden" id="edit-date-id">
+
+          <div class="form-group">
+            <label class="form-label">Tên giấy tờ / hạng mục</label>
+            <input type="text" id="edit-date-name" class="form-input" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Ngày hết hạn / Cần thực hiện</label>
+            <input type="date" id="edit-date-due" class="form-input" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Ghi chú</label>
+            <input type="text" id="edit-date-note" class="form-input">
+          </div>
+
+          <div style="display: flex; gap: 10px; margin-top: 6px;">
+            <button type="button" class="btn-danger" style="flex: 1;" onclick="deleteMaintDateItem()">
+              🗑️ Xóa mục
+            </button>
+            <button type="submit" class="btn-primary" style="flex: 2;">
+              Lưu thay đổi
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5D. QUICK UPDATE ODO MODAL -->
+  <div class="modal-overlay" id="modal-quick-odo" onclick="if(event.target === this) closeModal('modal-quick-odo')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span>⚡ Cập nhật nhanh số ODO xe</span>
+        </div>
+        <button class="modal-close" onclick="closeModal('modal-quick-odo')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form onsubmit="saveQuickOdo(event)" style="display: flex; flex-direction: column; gap: 14px;">
+          <div class="form-group">
+            <label class="form-label">Số ODO hiện tại trên đồng hồ xe (km)</label>
+            <input type="number" id="quick-odo-input" class="form-input digital" placeholder="ví dụ: 36500" required>
+          </div>
+
+          <div style="font-size: 0.78rem; color: var(--text-muted); background: rgba(255,255,255,0.03); border: 1px solid var(--border-dim); border-radius: 10px; padding: 10px; line-height: 1.4;">
+            💡 <strong>Cách hoạt động:</strong> Mỗi khi bạn chạy xe về hoặc đi đổ xăng, bạn chỉ cần gõ số km trên mặt đồng hồ vào đây. Hệ thống sẽ lấy số này làm căn cứ để tính toán mức tiêu hao xăng và đếm ngược số km còn lại đến lần bảo dưỡng tiếp theo.
+          </div>
+
+          <button type="submit" class="btn-primary" style="margin-top: 6px;">
+            Lưu số ODO mới
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. SETTINGS & DATA BACKUP MODAL -->
+  <div class="modal-overlay" id="modal-settings" onclick="if(event.target === this) closeModal('modal-settings')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span>⚙️ Cài đặt & Sao lưu dữ liệu</span>
+        </div>
+        <button class="modal-close" onclick="closeModal('modal-settings')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">
+          Toàn bộ dữ liệu của Nhật Ký Xe được lưu trữ an toàn trong bộ nhớ máy của bạn (localStorage). Bạn có thể sao lưu hoặc khôi phục bất cứ lúc nào.
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 8px;">
+          <!-- Export Excel CSV -->
+          <button class="btn-secondary" onclick="exportExcelReport()" style="display: flex; align-items: center; justify-content: center; gap: 8px; color: #10b981; border-color: rgba(16, 185, 129, 0.4);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            📊 Xuất báo cáo Excel (.CSV tiếng Việt)
+          </button>
+
+          <!-- Export JSON -->
+          <button class="btn-secondary" onclick="exportJSON()" style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Xuất dữ liệu dự phòng (Tải file JSON)
+          </button>
+
+          <!-- Import JSON -->
+          <label class="btn-secondary" style="display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; text-align: center;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Nhập dữ liệu (Từ file JSON)
+            <input type="file" accept=".json" onchange="importJSON(event)" style="display: none;">
+          </label>
+
+          <!-- Notification Setting -->
+          <div style="background: var(--bg-deep); border: 1px solid var(--border-dim); border-radius: 8px; padding: 12px; display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
+            <div>
+              <div style="font-size: 0.82rem; font-weight: 600; color: var(--text-main);">🔔 Thông báo nhắc nhở</div>
+              <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">Cảnh báo khi xe sắp đến hạn bảo dưỡng/giấy tờ</div>
+            </div>
+            <button id="btn-toggle-notif" class="btn-secondary" style="margin: 0; padding: 6px 12px; font-size: 0.75rem; white-space: nowrap;" onclick="toggleNotifications()">
+              Bật thông báo
+            </button>
+          </div>
+
+          <!-- Google Sheet Sync -->
+          <div id="gsheet-card" style="background: var(--bg-deep); border: 1px solid var(--border-dim); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 10px; margin-top: 4px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <div>
+                <div style="font-size: 0.82rem; font-weight: 600; color: var(--text-main);">☁️ Đồng bộ 2 chiều Google Sheet</div>
+                <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">Sửa trên App hay Google Sheet đều tự động đồng bộ qua lại</div>
+              </div>
+              <span id="gsheet-badge" style="font-size: 0.68rem; padding: 3px 8px; border: 1px solid var(--border-dim); border-radius: 999px; white-space: nowrap;">Chưa kết nối</span>
+            </div>
+
+            <div style="display: flex; gap: 6px;">
+              <input type="url" id="gsheet-url" class="form-input" placeholder="https://script.google.com/macros/s/.../exec" style="flex: 1; min-width: 0; font-size: 0.75rem;" autocomplete="off" autocapitalize="off" spellcheck="false">
+              <button id="gsheet-connect-btn" class="btn-secondary" style="margin: 0; padding: 6px 12px; font-size: 0.75rem; white-space: nowrap; color: #10b981; border-color: rgba(16, 185, 129, 0.4);" onclick="connectGoogleSheet()">Kết nối</button>
+            </div>
+
+            <div id="gsheet-status" style="font-size: 0.72rem; color: var(--text-muted); line-height: 1.4;">Chưa kết nối.</div>
+
+            <div id="gsheet-connected-actions" style="display: none; flex-direction: column; gap: 8px;">
+              <label style="display: flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--text-main); cursor: pointer;">
+                <input type="checkbox" id="gsheet-auto" onchange="toggleGsheetAutoSync(this.checked)" checked>
+                Tự động đồng bộ 2 chiều
+              </label>
+              <div style="display: flex; gap: 6px;">
+                <button class="btn-secondary" style="margin: 0; flex: 1; font-size: 0.75rem; padding: 8px;" onclick="syncToGoogleSheet(true)">🔄 Đồng bộ 2 chiều ngay</button>
+                <button class="btn-secondary" style="margin: 0; flex: 1; font-size: 0.75rem; padding: 8px;" onclick="openGoogleSheet()">📗 Mở Google Sheet</button>
+              </div>
+            </div>
+
+            <details id="gsheet-guide-wrap" style="font-size: 0.74rem; color: var(--text-muted); line-height: 1.5;">
+              <summary style="cursor: pointer; color: var(--text-main); font-weight: 600;">📖 Hướng dẫn kết nối / cập nhật mã Apps Script</summary>
+              <ol style="padding-left: 18px; margin: 8px 0 0; display: flex; flex-direction: column; gap: 4px;">
+                <li>Mở <b>sheets.google.com</b> → tạo bảng tính mới. <i>(Có sẵn file Excel? Tải lên Google Drive → mở → Tệp → <b>Lưu dưới dạng Google Trang tính</b>.)</i></li>
+                <li>Trong Google Sheet: <b>Tiện ích mở rộng → Apps Script</b>. Xóa hết code cũ, dán mã bên dưới vào → bấm 💾 Lưu.</li>
+                <li>Bấm <b>Triển khai → Tùy chọn triển khai mới</b> → chọn loại ⚙️ <b>Ứng dụng web</b>. Thực thi với tư cách: <b>Tôi</b>; Người có quyền truy cập: <b>Bất kỳ ai</b> → Triển khai → Cấp quyền cho tài khoản Google. <i>(Nếu cập nhật từ bản cũ: chọn <b>Quản lý triển khai → ✏️ Chỉnh sửa → Phiên bản mới → Triển khai</b> để giữ nguyên link cũ.)</i></li>
+                <li>Sao chép <b>URL ứng dụng web</b> (đuôi <code>/exec</code>) → dán vào ô phía trên → bấm <b>Kết nối</b>.</li>
+              </ol>
+              <div style="display: flex; gap: 6px; margin-top: 8px;">
+                <button class="btn-secondary" style="margin: 0; flex: 1; font-size: 0.72rem; padding: 7px;" onclick="copyAppsScriptCode()">📋 Sao chép mã</button>
+                <button class="btn-secondary" style="margin: 0; flex: 1; font-size: 0.72rem; padding: 7px;" onclick="shareAppsScriptCode()">📤 Gửi mã sang máy tính</button>
+              </div>
+              <div style="margin-top: 6px; font-size: 0.68rem;">App đồng bộ 2 chiều 4 trang: <b>Chi phí, Xe, Bảo dưỡng, Giấy tờ</b> (trang <b>Tổng hợp tháng</b> tự tính lại từ Chi phí). Các trang tính khác của bạn không bị đụng tới. Ảnh hóa đơn giữ riêng trên máy.</div>
+            </details>
+
+            <button id="gsheet-disconnect-btn" class="btn-secondary" style="display: none; margin: 0; font-size: 0.72rem; padding: 6px; color: var(--text-muted);" onclick="disconnectGoogleSheet()">Ngắt kết nối Google Sheet</button>
+          </div>
+
+          <hr style="border: 0; border-top: 1px solid var(--border-dim); margin: 6px 0;">
+
+          <!-- Clear All -->
+          <button class="btn-danger" onclick="clearAllData()">
+            🗑️ Xóa toàn bộ dữ liệu ứng dụng
+          </button>
+
+          <!-- About / Giới thiệu -->
+          <div class="about-card">
+            <div class="about-logo">🚗</div>
+            <div class="about-name">Nhật Ký Xe</div>
+            <div class="about-tagline">Theo dõi xăng, chi phí &amp; bảo dưỡng xe máy, ô tô</div>
+            <div class="about-version">Phiên bản 1.8.1</div>
+            <div class="about-divider"></div>
+            <div class="about-author-label">Vibe code by</div>
+            <div class="about-author">Nguyễn Mạnh Tiến</div>
+            <div class="about-copy">© 2026 Nguyễn Mạnh Tiến. Bảo lưu mọi quyền.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. PHOTO VIEWER LIGHTBOX MODAL -->
+  <div class="modal-overlay" id="modal-photo-viewer" onclick="if(event.target === this) closeModal('modal-photo-viewer')">
+    <div class="modal-sheet" style="max-width: 480px; padding: 14px; text-align: center;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <div style="font-weight: 700; font-size: 0.92rem; color: var(--text-main); display: flex; align-items: center; gap: 6px;">
+          <span>📸</span>
+          <span id="photo-viewer-title">Ảnh hóa đơn / Biên lai</span>
+        </div>
+        <button class="modal-close" onclick="closeModal('modal-photo-viewer')">&times;</button>
+      </div>
+      <div style="max-height: 65vh; overflow: auto; border-radius: 8px; background: #0b0d11; display: flex; align-items: center; justify-content: center; padding: 6px;">
+        <img id="photo-viewer-img" src="" style="max-width: 100%; max-height: 65vh; object-fit: contain; border-radius: 6px;">
+      </div>
+      <div id="photo-viewer-caption" style="font-size: 0.78rem; color: var(--text-muted); margin-top: 10px;"></div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast"></div>
+
+  <!-- Scripts -->
+  <script src="app.js?v=17"></script>
+  <script src="fuel-prices.js?v=17"></script>
+  <script src="gsheet-script.js?v=17"></script>
+  <script src="gsheet-sync.js?v=17"></script>
+</body>
+</html>

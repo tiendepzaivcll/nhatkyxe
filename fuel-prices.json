@@ -1,0 +1,54 @@
+{
+  "updatedText": "10:00:21 04/12/2026",
+  "items": [
+    {
+      "key": "ron95_v",
+      "name": "Xăng E10 RON 95 mức 5",
+      "shortName": "RON 95-V",
+      "isDiesel": false,
+      "zone1": 20880,
+      "zone2": 21290
+    },
+    {
+      "key": "ron95_iii",
+      "name": "Xăng E10 RON 95 mức 3",
+      "shortName": "RON 95-III",
+      "isDiesel": false,
+      "zone1": 18580,
+      "zone2": 18950
+    },
+    {
+      "key": "e5_ron92",
+      "name": "Xăng E5 RON 92 mức 2",
+      "shortName": "E5 RON 92",
+      "isDiesel": false,
+      "zone1": 17840,
+      "zone2": 18190
+    },
+    {
+      "key": "do_v",
+      "name": "Dầu DO 0,001S mức 5",
+      "shortName": "Dầu DO-V",
+      "isDiesel": true,
+      "zone1": 26880,
+      "zone2": 27410
+    },
+    {
+      "key": "do_ii",
+      "name": "Dầu DO 0,05S mức 2",
+      "shortName": "Dầu DO-II",
+      "isDiesel": true,
+      "zone1": 24780,
+      "zone2": 25270
+    },
+    {
+      "key": "kerosene",
+      "name": "Dầu hỏa 2-K",
+      "shortName": "Dầu hỏa",
+      "isDiesel": true,
+      "zone1": 24300,
+      "zone2": 24780
+    }
+  ],
+  "source": "Petrolimex"
+}
