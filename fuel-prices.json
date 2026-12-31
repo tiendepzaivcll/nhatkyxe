@@ -1,53 +1,53 @@
 {
-  "updatedText": "21:00:12 31/12/2026",
+  "updatedText": "04:00:08 01/01/2027",
   "items": [
     {
       "key": "ron95_v",
       "name": "Xăng E10 RON 95 mức 5",
       "shortName": "RON 95-V",
       "isDiesel": false,
-      "zone1": 21200,
-      "zone2": 21620
+      "zone1": 23090,
+      "zone2": 23550
     },
     {
       "key": "ron95_iii",
       "name": "Xăng E10 RON 95 mức 3",
       "shortName": "RON 95-III",
       "isDiesel": false,
-      "zone1": 18900,
-      "zone2": 19270
+      "zone1": 20790,
+      "zone2": 21200
     },
     {
       "key": "e5_ron92",
       "name": "Xăng E5 RON 92 mức 2",
       "shortName": "E5 RON 92",
       "isDiesel": false,
-      "zone1": 18140,
-      "zone2": 18500
+      "zone1": 19950,
+      "zone2": 20340
     },
     {
       "key": "do_v",
       "name": "Dầu DO 0,001S mức 5",
       "shortName": "Dầu DO-V",
       "isDiesel": true,
-      "zone1": 23610,
-      "zone2": 24080
+      "zone1": 25760,
+      "zone2": 26270
     },
     {
       "key": "do_ii",
       "name": "Dầu DO 0,05S mức 2",
       "shortName": "Dầu DO-II",
       "isDiesel": true,
-      "zone1": 21510,
-      "zone2": 21940
+      "zone1": 23660,
+      "zone2": 24130
     },
     {
       "key": "kerosene",
       "name": "Dầu hỏa 2-K",
       "shortName": "Dầu hỏa",
       "isDiesel": true,
-      "zone1": 20930,
-      "zone2": 21340
+      "zone1": 23030,
+      "zone2": 23490
     }
   ],
   "source": "Petrolimex"
